@@ -154,9 +154,19 @@ class KiwixTextToSpeech internal constructor(
       """
       javascript:
       body = document.getElementsByTagName('body')[0].cloneNode(true);
-      toRemove = body.querySelectorAll('sup.reference, #toc, .thumbcaption, title, .navbox, style');
-      Array.prototype.forEach.call(toRemove, function(elem) {    
-        elem.parentElement.removeChild(elem);});
+      toRemove = body.querySelectorAll(
+          'sup.reference, #toc, .thumbcaption, title, .navbox, style, script, noscript, ' +
+          'nav, header, footer, aside, .sidebar, .VPSidebar, .VPNav, .VPFooter, ' +
+          '[role="navigation"], [role="banner"], [role="contentinfo"], ' +
+          '.breadcrumbs, .breadcrumb, .mw-editsection, .noprint, .navigation, ' +
+          '.pager, .pagination, .prev-next, .page-navigation, ' +
+          '.toc, .table-of-contents, #sidebar, .menu, .nav-links'
+      );
+      Array.prototype.forEach.call(toRemove, function(elem) {
+        if (elem.parentElement) {
+          elem.parentElement.removeChild(elem);
+        }
+      });
       tts.speakAloud(body.innerText);
       """.trimIndent()
     )
