@@ -34,6 +34,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -176,7 +177,7 @@ abstract class CoreMainActivity : BaseActivity(), WebViewProvider {
   abstract val topLevelDestinationsRoute: Set<String>
   abstract val mainActivity: AppCompatActivity
   abstract val appName: String
-
+  open val bottomBarHidden by mutableStateOf(false)
   /**
    * Manages the visibility of the left drawer by tracking its state.
    * In Compose, when the screen rotates and the screen width is above 600dp,

@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
@@ -72,7 +73,6 @@ import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_NOTIFICATI
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_TIMEOUT_RESUME_INTENT
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.setNavigationResultOnCurrent
 import org.kiwix.kiwixmobile.core.extensions.toast
-import org.kiwix.kiwixmobile.core.extensions.update
 import org.kiwix.kiwixmobile.core.main.ACTION_NEW_TAB
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.DrawerMenuItem
@@ -161,7 +161,8 @@ class KiwixMainActivity : CoreMainActivity() {
         shouldShowBottomAppBar = shouldShowBottomAppBar.value,
         bottomAppBarScrollBehaviour = bottomAppBarScrollBehaviour,
         viewModelFactory = viewModelFactory,
-        alertDialogShower = alertDialogShower
+        alertDialogShower = alertDialogShower,
+        bottomBarHidden = bottomBarHidden
       )
       LaunchedEffect(Unit) {
         // Load the menu when UI is attached to screen.
@@ -435,13 +436,16 @@ class KiwixMainActivity : CoreMainActivity() {
     )
   }
 
+  override var bottomBarHidden by mutableStateOf(false)
+
   override fun hideBottomAppBar() {
-    shouldShowBottomAppBar.update { false }
+    bottomBarHidden = true
   }
 
   override fun showBottomAppBar() {
-    shouldShowBottomAppBar.update { true }
+    bottomBarHidden = false
   }
+
 
   // Outdated shortcut ids(new_tab, get_content)
 // Remove if the application has the outdated shortcuts.
