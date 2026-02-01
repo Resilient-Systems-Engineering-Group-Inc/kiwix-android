@@ -20,11 +20,12 @@ package org.kiwix.kiwixmobile.main
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.DrawerState
@@ -38,11 +39,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color.Companion.White
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -55,7 +59,6 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.main.DrawerMenuGroup
 import org.kiwix.kiwixmobile.core.main.LeftDrawerMenu
 import org.kiwix.kiwixmobile.core.ui.theme.KiwixTheme
-import org.kiwix.kiwixmobile.core.ui.theme.White
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.ui.KiwixDestination
 import org.kiwix.kiwixmobile.ui.KiwixNavGraph
@@ -63,7 +66,6 @@ import org.kiwix.kiwixmobile.ui.KiwixNavGraph
 const val BOTTOM_NAV_READER_ITEM_TESTING_TAG = "bottomNavReaderItemTestingTag"
 const val BOTTOM_NAV_LIBRARY_ITEM_TESTING_TAG = "bottomNavLibraryItemTestingTag"
 const val BOTTOM_NAV_DOWNLOADS_ITEM_TESTING_TAG = "bottomNavDownloadsItemTestingTag"
-
 @Suppress("LongParameterList")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,12 +80,23 @@ fun KiwixMainActivityScreen(
   shouldShowBottomAppBar: Boolean,
   bottomAppBarScrollBehaviour: BottomAppBarScrollBehavior?,
   viewModelFactory: ViewModelProvider.Factory,
-  alertDialogShower: AlertDialogShower
+  alertDialogShower: AlertDialogShower,
+  bottomBarHidden: Boolean
 ) {
-  val navBackStackEntry by navController.currentBackStackEntryAsState()
-  val currentRoute = navBackStackEntry?.destination?.route
-  val shouldShowBottomBar = currentRoute in topLevelDestinationsRoute && shouldShowBottomAppBar
-  OnUserBackPressed(leftDrawerState, uiCoroutineScope, currentRoute, navController)
+
+  // avoids full screen recomposition
+  val currentRoute = navController.currentDestination?.route
+
+  val shouldShowBottomBar =
+    currentRoute in topLevelDestinationsRoute && shouldShowBottomAppBar
+
+  OnUserBackPressed(
+    leftDrawerState,
+    uiCoroutineScope,
+    currentRoute,
+    navController
+  )
+
   KiwixTheme {
     ModalNavigationDrawer(
       drawerState = leftDrawerState,
@@ -101,22 +114,26 @@ fun KiwixMainActivityScreen(
         (currentRoute != KiwixDestination.Reader.route || leftDrawerState.isOpen)
     ) {
       Scaffold(
+        modifier = Modifier.fillMaxSize(),
         bottomBar = {
           if (shouldShowBottomBar) {
             BottomNavigationBar(
               navController = navController,
               bottomAppBarScrollBehaviour = bottomAppBarScrollBehaviour,
-              navBackStackEntry = navBackStackEntry,
               leftDrawerState = leftDrawerState,
-              uiCoroutineScope = uiCoroutineScope
+              uiCoroutineScope = uiCoroutineScope,
+              bottomBarHidden = bottomBarHidden
             )
           }
-        },
-        modifier = Modifier
-          .fillMaxSize()
-          .systemBarsPadding()
+        }
       ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues)) {
+
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .padding(paddingValues)
+        ) {
+
           KiwixNavGraph(
             navController = navController,
             startDestination = startDestination,
@@ -130,33 +147,6 @@ fun KiwixMainActivityScreen(
   }
 }
 
-@Composable
-private fun OnUserBackPressed(
-  leftDrawerState: DrawerState,
-  uiCoroutineScope: CoroutineScope,
-  currentRoute: String?,
-  navController: NavHostController
-) {
-  val activity = LocalActivity.current
-  BackHandler(enabled = true) {
-    when {
-      leftDrawerState.isOpen -> uiCoroutineScope.launch { leftDrawerState.close() }
-
-      currentRoute == KiwixDestination.Reader.route &&
-        navController.previousBackStackEntry?.destination?.route != KiwixDestination.Search.route -> {
-        activity?.finish()
-      }
-
-      else -> {
-        val popped = navController.popBackStack()
-        if (!popped) {
-          activity?.finish()
-        }
-      }
-    }
-  }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BottomNavigationBar(
@@ -164,8 +154,12 @@ fun BottomNavigationBar(
   bottomAppBarScrollBehaviour: BottomAppBarScrollBehavior?,
   navBackStackEntry: NavBackStackEntry?,
   leftDrawerState: DrawerState,
-  uiCoroutineScope: CoroutineScope
+  uiCoroutineScope: CoroutineScope,
+  bottomBarHidden: Boolean
 ) {
+
+  // now bottom bar recomposes now (NOT whole screen)
+  val navBackStackEntry by navController.currentBackStackEntryAsState()
   val bottomNavItems = listOf(
     BottomNavItem(
       route = KiwixDestination.Reader.route,
@@ -187,7 +181,14 @@ fun BottomNavigationBar(
     )
   )
   val currentDestinationRoute = navBackStackEntry?.destination?.route
+
+  val offset by animateDpAsState(
+    if (bottomBarHidden) 80.dp else 0.dp,
+    label = ""
+  )
+
   BottomAppBar(
+    modifier = Modifier.offset(y = offset),
     containerColor = MaterialTheme.colorScheme.onPrimary,
     contentColor = White.copy(alpha = 0.5f),
     scrollBehavior = bottomAppBarScrollBehaviour
@@ -225,6 +226,34 @@ fun BottomNavigationBar(
         colors = NavigationBarItemDefaults.colors()
           .copy(selectedIndicatorColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.3f))
       )
+    }
+  }
+}
+
+@Composable
+private fun OnUserBackPressed(
+  leftDrawerState: DrawerState,
+  uiCoroutineScope: CoroutineScope,
+  currentRoute: String?,
+  navController: NavHostController
+) {
+  val activity = LocalActivity.current
+
+  BackHandler {
+
+    when {
+      leftDrawerState.isOpen ->
+        uiCoroutineScope.launch { leftDrawerState.close() }
+
+      currentRoute == KiwixDestination.Reader.route &&
+        navController.previousBackStackEntry?.destination?.route !=
+        KiwixDestination.Search.route ->
+        activity?.finish()
+
+      else -> {
+        val popped = navController.popBackStack()
+        if (!popped) activity?.finish()
+      }
     }
   }
 }
