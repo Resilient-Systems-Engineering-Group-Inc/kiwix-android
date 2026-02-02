@@ -138,8 +138,11 @@ private fun ShowDetectingFileSystemUi(
           contentDescription = context.getString(R.string.detecting_file_system)
         }
         .combinedClickable(
-          // Do nothing on normal click.
-          onClick = {},
+          onClick = {
+            if (item.canBeDownloaded) {
+               onBookItemClick.invoke(item)
+            }
+          },
           onLongClick = {
             when (item.fileSystemState) {
               CannotWrite4GbFile -> context.toast(R.string.file_system_does_not_support_4gb)
